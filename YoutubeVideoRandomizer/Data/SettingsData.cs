@@ -2,5 +2,5 @@
 
 public class SettingsData
 {
-    public string LastChannel { get; set; }
+    public List<YoutubeChannelModel> HistoryItems { get; set; } = new();
 }

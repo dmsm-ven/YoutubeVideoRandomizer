@@ -1,6 +1,7 @@
 ﻿using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Humanizer;
+using System.Collections.ObjectModel;
 using System.Diagnostics;
 using YoutubeVideoRandomizer.Data;
 using YoutubeVideoRandomizer.Sevices;
@@ -29,6 +30,9 @@ public partial class MainWindowViewModel : ObservableObject
     [ObservableProperty]
     private string errorMessage;
 
+    [ObservableProperty]
+    private ObservableCollection<HistoryItem> historyItems = new();
+
     public MainWindowViewModel(YoutubeVideoRandomizerClient youtubeClient, ISettingsDataStorage settingsStorage)
     {
         this.youtubeClient = youtubeClient;
@@ -41,10 +45,10 @@ public partial class MainWindowViewModel : ObservableObject
         Stopwatch sw = Stopwatch.StartNew();
 
         Title = "Загрузка списка видео ...";
-        int totalVideoCount = 0;
         try
         {
             var randomVideo = await youtubeClient.GetRandomVideo(SourceChannel);
+            this.SourceChannel = youtubeClient.LastScannedChannel.CustomUri;
             OutputVideoUri = randomVideo;
             ErrorMessage = "";
 
@@ -53,7 +57,7 @@ public partial class MainWindowViewModel : ObservableObject
                 OpenLastUriInBrowserCommand.Execute(null);
             }
 
-            await settingsStorage.Save(new SettingsData() { LastChannel = SourceChannel });
+            await SaveHistoryData();
         }
         catch (Exception ex)
         {
@@ -63,8 +67,37 @@ public partial class MainWindowViewModel : ObservableObject
         }
         finally
         {
-            Title = $"Список видео канала загружен (всего {youtubeClient.LastScannedChannelTotalVideos}). Загрузка списка заняла: {sw.Elapsed.Humanize()}";
+            Title = $"Список видео канала загружен (всего {youtubeClient.LastScannedChannel.VideoCount}). Загрузка списка заняла: {sw.Elapsed.Humanize()}";
         }
+    }
+
+    private async Task SaveHistoryData()
+    {
+        var settingsData = await settingsStorage.Load();
+        var settingItem = settingsData.HistoryItems.FirstOrDefault(i => i.CustomUri == SourceChannel);
+        var channelItem = youtubeClient.LastScannedChannel;
+
+        if (settingItem != null)
+        {
+            settingItem.Name = channelItem.Name;
+            settingItem.VideoCount = channelItem.VideoCount;
+            settingItem.LastRequestDateTime = DateTime.Now;
+            settingItem.CustomUri = channelItem.CustomUri;
+        }
+        else
+        {
+            settingsData.HistoryItems.Add(new ()
+            {
+                ChannelId = SourceChannel,
+                Name = channelItem.Name,
+                VideoCount = channelItem.VideoCount,
+                LastRequestDateTime = DateTime.Now,
+                CustomUri = channelItem.CustomUri,
+            });
+        }
+
+        await settingsStorage.Save(settingsData);
+        await ReloadHistoryItems();
     }
 
     [RelayCommand(CanExecute = nameof(HasOutputVideoUri))]
@@ -76,7 +109,20 @@ public partial class MainWindowViewModel : ObservableObject
     [RelayCommand]
     private async Task Loaded()
     {
+        await ReloadHistoryItems();
+    }
+
+    private async Task ReloadHistoryItems()
+    {
+        HistoryItems.Clear();
+
         var settings = await settingsStorage.Load();
-        SourceChannel = settings.LastChannel;
+
+        foreach (var item in settings.HistoryItems.OrderByDescending(i => i.LastRequestDateTime))
+        {
+            var hItem = HistoryItem.CreateFromChannel(item);
+            hItem.OnSelect += () => SourceChannel = item.CustomUri ?? string.Empty;
+            HistoryItems.Add(hItem);      
+        }
     }
 }

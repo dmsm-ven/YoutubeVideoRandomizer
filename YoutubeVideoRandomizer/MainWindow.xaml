@@ -12,7 +12,7 @@
     Width="800"
     Height="450"
     d:DataContext="{d:DesignInstance IsDesignTimeCreatable=False,
-                                     Type={x:Type local:MainWindowViewModel}}"
+                                     Type={x:Type vm:MainWindowViewModel}}"
     mc:Ignorable="d">
     <beh:Interaction.Triggers>
         <beh:EventTrigger EventName="Loaded">
@@ -22,45 +22,131 @@
     <Window.Resources>
         <conv:StringToVisibilityConverter x:Key="StringToVisibilityConverter" />
     </Window.Resources>
-    <StackPanel>
-        <TextBlock Margin="2" Text="Выбор канала" />
-        <DockPanel>
-            <TextBlock
-                VerticalAlignment="Center"
-                FontSize="14"
-                Foreground="Gray"
-                Text="@" />
-            <TextBox Margin="2" Text="{Binding SourceChannel}" />
-        </DockPanel>
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+        <StackPanel Grid.Row="0">
+            <TextBlock Margin="2" Text="Выбор канала" />
+            <DockPanel>
+                <TextBlock
+                    VerticalAlignment="Center"
+                    FontSize="14"
+                    Foreground="Gray"
+                    Text="@" />
+                <TextBox Margin="2" Text="{Binding SourceChannel}" />
+            </DockPanel>
 
-        <Button
-            Margin="2"
-            Padding="2"
-            Command="{Binding GetRandomVideoCommand}"
-            Content="Получить" />
-        <DockPanel>
             <Button
                 Margin="2"
-                Command="{Binding OpenLastUriInBrowserCommand}"
-                DockPanel.Dock="Right">
-                Открыть в браузере
-            </Button>
-            <CheckBox
-                VerticalAlignment="Center"
-                Content="Открыть ссылку сразу"
-                IsChecked="{Binding IsInstantOpenUri}" />
+                Padding="2"
+                Command="{Binding GetRandomVideoCommand}"
+                Content="Получить" />
+            <DockPanel>
+                <Button
+                    Margin="2"
+                    Command="{Binding OpenLastUriInBrowserCommand}"
+                    DockPanel.Dock="Right">
+                    Открыть в браузере
+                </Button>
+                <CheckBox
+                    VerticalAlignment="Center"
+                    Content="Открыть ссылку сразу"
+                    IsChecked="{Binding IsInstantOpenUri}" />
+                <TextBox
+                    Margin="2"
+                    IsReadOnly="True"
+                    Text="{Binding OutputVideoUri}" />
+            </DockPanel>
             <TextBox
-                Margin="2"
+                d:Text="Текст ошибки"
+                FontSize="12"
+                Foreground="Red"
                 IsReadOnly="True"
-                Text="{Binding OutputVideoUri}" />
-        </DockPanel>
-        <TextBox
-            d:Text="Текст ошибки"
-            FontSize="12"
-            Foreground="Red"
-            IsReadOnly="True"
-            Text="{Binding ErrorMessage}"
-            Visibility="{Binding ErrorMessage, Converter={StaticResource StringToVisibilityConverter}}" />
+                Text="{Binding ErrorMessage}"
+                Visibility="{Binding ErrorMessage, Converter={StaticResource StringToVisibilityConverter}}" />
 
-    </StackPanel>
+        </StackPanel>
+
+        <TextBlock
+            Grid.Row="1"
+            HorizontalAlignment="Center"
+            VerticalAlignment="Center"
+            FontSize="15"
+            Foreground="Navy"
+            Text="Недавние запросы" />
+
+        <ItemsControl Grid.Row="2" ItemsSource="{Binding HistoryItems}">
+            <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate>
+                    <WrapPanel IsItemsHost="True" />
+                </ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                    <Border
+                        Margin="4"
+                        Padding="4"
+                        Background="Blue"
+                        BorderBrush="White"
+                        BorderThickness="1"
+                        CornerRadius="4">
+                        <Grid Width="256" Height="256">
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="*" />
+                            </Grid.RowDefinitions>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+
+                            <TextBlock
+                                Grid.Column="0"
+                                Grid.Row="0"
+                                Margin="2"
+                                HorizontalAlignment="Left"
+                                VerticalAlignment="Center"
+                                FontSize="13"
+                                Foreground="Red"
+                                Text="{Binding LastRequestVideoCount, StringFormat='Видео: {0}'}" />
+                            <Button
+                                Grid.Row="1"
+                                Grid.ColumnSpan="2"
+                                Margin="2"
+                                VerticalAlignment="Center"
+                                Background="#C00000FF"
+                                Command="{Binding SelectChannelCommand}"
+                                Content="{Binding ChannelName}"
+                                FontSize="16"
+                                Foreground="White" />
+                            <TextBlock
+                                Grid.Row="0"
+                                Grid.Column="1"
+                                Margin="2"
+                                HorizontalAlignment="Right"
+                                VerticalAlignment="Center"
+                                FontSize="13"
+                                Foreground="Aqua"
+                                Text="{Binding LastRequestDateTime, StringFormat=dd.MM.yyyy HH:mm}" />
+                            <Border
+                                Grid.Row="2"
+                                Grid.ColumnSpan="2"
+                                Margin="2"
+                                BorderBrush="DarkGray"
+                                BorderThickness="1"
+                                CornerRadius="3">
+                                <Image Stretch="Fill"
+                                    Source="{Binding PreviewImage}" />
+                            </Border>
+                        </Grid>
+                    </Border>
+                </DataTemplate>
+            </ItemsControl.ItemTemplate>
+        </ItemsControl>
+    </Grid>
+
 </Window>
